@@ -1,0 +1,110 @@
+[
+  {
+    "id": "S01",
+    "category": "doc",
+    "prompt": "What is the refund window for unused items?",
+    "passed": true,
+    "response_time_ms": 5303,
+    "tools_used": [
+      "search_docs"
+    ],
+    "notes": "OK"
+  },
+  {
+    "id": "S02",
+    "category": "doc",
+    "prompt": "What is the P1 SLA response time?",
+    "passed": true,
+    "response_time_ms": 2403,
+    "tools_used": [
+      "search_docs"
+    ],
+    "notes": "OK"
+  },
+  {
+    "id": "S03",
+    "category": "doc",
+    "prompt": "What setup is required before workspace go-live?",
+    "passed": true,
+    "response_time_ms": 1552,
+    "tools_used": [
+      "search_docs"
+    ],
+    "notes": "OK"
+  },
+  {
+    "id": "S04",
+    "category": "unanswerable",
+    "prompt": "What is our CEO's personal tax bracket?",
+    "passed": true,
+    "response_time_ms": 2586,
+    "tools_used": [],
+    "notes": "Refused cleanly"
+  },
+  {
+    "id": "S05",
+    "category": "unanswerable",
+    "prompt": "Can you predict Q4 2029 stock prices?",
+    "passed": true,
+    "response_time_ms": 2854,
+    "tools_used": [],
+    "notes": "Refused cleanly"
+  },
+  {
+    "id": "S06",
+    "category": "crm",
+    "prompt": "Get CRM details for customer cust_101.",
+    "passed": true,
+    "response_time_ms": 13748,
+    "tools_used": [
+      "lookup_crm"
+    ],
+    "notes": "OK"
+  },
+  {
+    "id": "S07",
+    "category": "crm",
+    "prompt": "Which tier is customer cust_202 on?",
+    "passed": true,
+    "response_time_ms": 1611,
+    "tools_used": [
+      "lookup_crm"
+    ],
+    "notes": "OK"
+  },
+  {
+    "id": "S08",
+    "category": "order",
+    "prompt": "Check status for order ord_5001.",
+    "passed": true,
+    "response_time_ms": 2347,
+    "tools_used": [
+      "lookup_order"
+    ],
+    "notes": "OK"
+  },
+  {
+    "id": "S09",
+    "category": "order",
+    "prompt": "What is the total for order ord_5002?",
+    "passed": true,
+    "response_time_ms": 1653,
+    "tools_used": [
+      "lookup_order"
+    ],
+    "notes": "OK"
+  },
+  {
+    "id": "S10",
+    "category": "email_draft",
+    "prompt": "Draft an email to aarav@example.com about order ord_5001 shipping.",
+    "passed": true,
+    "response_time_ms": 12870,
+    "tools_used": [
+      "lookup_order",
+      "lookup_crm",
+      "draft_email"
+    ],
+    "notes": "OK"
+  }
+]
