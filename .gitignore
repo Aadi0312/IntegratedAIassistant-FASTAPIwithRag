@@ -1,0 +1,19 @@
+# Environments & secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Generated store & runtime artifacts
+backend/data/chunks.json
+backend/data/*.tmp
+*.log
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

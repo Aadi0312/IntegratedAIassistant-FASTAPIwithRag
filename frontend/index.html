@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini AI Assistant</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 820px; margin: 2rem auto; padding: 0 1rem; }
+    .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; align-items: center; }
+    #log { border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; min-height: 260px; max-height: 420px; overflow-y: auto; background: #f8fafc; }
+    .bubble { padding: 0.75rem; border-radius: 8px; margin-bottom: 0.75rem; }
+    .user { background: #e0f2fe; margin-left: 15%; }
+    .assistant { background: #fff; border: 1px solid #e2e8f0; margin-right: 10%; }
+    .meta { font-size: 0.85rem; color: #475569; margin-top: 0.4rem; }
+    details { margin-top: 0.4rem; background: #f1f5f9; padding: 0.5rem; border-radius: 6px; font-size: 0.85rem; }
+    input[type="text"] { flex: 1; padding: 0.55rem; border: 1px solid #94a3b8; border-radius: 6px; }
+    button { padding: 0.55rem 0.9rem; border: 0; border-radius: 6px; background: #0f766e; color: #fff; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    #err { display: none; background: #fee2e2; color: #991b1b; padding: 0.6rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    #status { color: #0f766e; font-size: 0.9rem; min-height: 1.2rem; margin-bottom: 0.5rem; }
+    textarea { width: 100%; min-height: 150px; padding: 0.65rem; border: 1px solid #94a3b8; border-radius: 6px; margin-top: 0.4rem; }
+  </style>
+</head>
+<body>
+  <h2>Integrated AI Assistant (Gemini)</h2>
+
+  <div class="row">
+    <input id="docFile" type="file" />
+    <button id="uploadBtn" type="button">Upload Document</button>
+    <select id="tone">
+      <option value="formal">formal</option>
+      <option value="friendly">friendly</option>
+    </select>
+    <button id="draftBtn" type="button">Draft email</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="err" role="alert"></div>
+  <div id="log"></div>
+
+  <form id="chatForm" class="row" style="margin-top: 0.75rem;">
+    <input id="prompt" type="text" placeholder="Type a message..." required />
+    <button id="sendBtn" type="submit">Send</button>
+  </form>
+
+  <div style="margin-top: 1.25rem;">
+    <label for="draftSubject"><strong>Draft Subject</strong></label>
+    <input id="draftSubject" type="text" readonly style="width: 100%; box-sizing: border-box; margin-top: 0.25rem;" />
+    <label for="draftText" style="display:block; margin-top: 0.6rem;"><strong>Email Draft (Draft-only)</strong></label>
+    <textarea id="draftText" readonly placeholder="Generated draft appears here..."></textarea>
+  </div>
+
+  <script>
+    const sessionId = "sess-" + crypto.randomUUID().slice(0, 8);
+    const logEl = document.getElementById("log");
+    const statusEl = document.getElementById("status");
+    const errEl = document.getElementById("err");
+
+    const showError = (msg) => {
+      errEl.textContent = msg;
+      errEl.style.display = msg ? "block" : "none";
+    };
+
+    const setBusy = (busy, text = "") => {
+      ["uploadBtn", "draftBtn", "sendBtn"].forEach(id => document.getElementById(id).disabled = busy);
+      statusEl.textContent = busy ? text : "";
+    };
+
+    const esc = (s) => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+
+    const addBubble = (role, text, sources = [], tools = []) => {
+      const el = document.createElement("div");
+      el.className = `bubble ${role}`;
+      let html = `<strong>${role === "user" ? "You" : "Assistant"}:</strong> ${esc(text)}`;
+      if (role === "assistant" && sources.length) {
+        html += `<div class="meta"><strong>Sources:</strong> ${sources.map(s => `${esc(s.document)} (${esc(s.excerpt)})`).join(" | ")}</div>`;
+      }
+      if (role === "assistant" && tools.length) {
+        html += `<details><summary>How I got this</summary><ul>${tools.map(t => `<li><code>${esc(t.name)}</code>: ${esc(t.output_summary)}</li>`).join("")}</ul></details>`;
+      }
+      el.innerHTML = html;
+      logEl.appendChild(el);
+      logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    document.getElementById("chatForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("prompt");
+      const message = input.value.trim();
+      if (!message) return;
+      showError("");
+      addBubble("user", message);
+      input.value = "";
+      setBusy(true, "Waiting for Gemini...");
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, message }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Chat failed.");
+        addBubble("assistant", data.reply, data.sources, data.tool_calls);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    document.getElementById("uploadBtn").addEventListener("click", async () => {
+      const file = document.getElementById("docFile").files?.[0];
+      if (!file) return showError("Select a file first.");
+      showError("");
+      setBusy(true, "Uploading document...");
+      const fd = new FormData();
+      fd.append("file", file);
+      try {
+        const res = await fetch("/documents", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Upload failed.");
+        addBubble("assistant", `Indexed ${data.filename} (${data.bytes} bytes).`);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    document.getElementById("draftBtn").addEventListener("click", async () => {
+      showError("");
+      setBusy(true, "Drafting email...");
+      try {
+        const res = await fetch("/draft-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, tone: document.getElementById("tone").value }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Draft failed.");
+        document.getElementById("draftSubject").value = data.subject || "";
+        document.getElementById("draftText").value = data.body || "";
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        setBusy(false);
+      }
+    });
+  </script>
+</body>
+</html>
